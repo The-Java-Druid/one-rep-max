@@ -25,6 +25,7 @@ import com.google.android.gms.ads.initialization.InitializationStatus;
 import com.javadruid.onerepmax.algorithms.AlgorithmRegistry;
 import com.javadruid.onerepmax.algorithms.OneRepMaxAlgorithm;
 import com.javadruid.onerepmax.preferences.OneRepMaxPreferences;
+import com.javadruid.onerepmax.preferences.SharedPreferencesOneRepMaxPreferences;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -56,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
         // Enable edge-to-edge layout for Android 15+
         EdgeToEdge.enable(this);
         new Thread(this::initializeAds).start();
-        preferences = new OneRepMaxPreferences(getSharedPreferences(PREF_NAME, MODE_PRIVATE));
+        preferences = new SharedPreferencesOneRepMaxPreferences(getSharedPreferences(PREF_NAME, MODE_PRIVATE));
 
         // Initialize UI components
         etWeight = findViewById(R.id.etWeight);
