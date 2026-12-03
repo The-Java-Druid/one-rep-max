@@ -24,6 +24,7 @@ import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.initialization.InitializationStatus;
 import com.javadruid.onerepmax.algorithms.AlgorithmRegistry;
 import com.javadruid.onerepmax.algorithms.OneRepMaxAlgorithm;
+import com.javadruid.onerepmax.billing.BillingManager;
 import com.javadruid.onerepmax.preferences.OneRepMaxPreferences;
 import com.javadruid.onerepmax.preferences.SharedPreferencesOneRepMaxPreferences;
 
@@ -49,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
     private OneRepMaxAlgorithm selectedAlgorithm;
     private boolean isInitialized = false; // Prevents saving during initial layout setup
     private OneRepMaxPreferences preferences;
+    private BillingManager billingManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,9 +58,13 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         // Enable edge-to-edge layout for Android 15+
         EdgeToEdge.enable(this);
-        new Thread(this::initializeAds).start();
         preferences = new SharedPreferencesOneRepMaxPreferences(getSharedPreferences(PREF_NAME, MODE_PRIVATE));
-
+        billingManager = new BillingManager(this, preferences, isAdFree -> runOnUiThread(() -> updateAdVisibility(isAdFree)));
+        billingManager.startConnection();
+        updateAdVisibility(preferences.isAdFree());
+        if (!preferences.isAdFree()) {
+            new Thread(this::initializeAds).start();
+        }
         // Initialize UI components
         etWeight = findViewById(R.id.etWeight);
         etReps = findViewById(R.id.etReps);
@@ -218,12 +224,41 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadAd() {
-        ((AdView) findViewById(R.id.adView))
-                .loadAd(new AdRequest.Builder().build());
+        getAdView().loadAd(new AdRequest.Builder().build());
+    }
+
+    private AdView getAdView() {
+        return findViewById(R.id.adView);
     }
 
     private static void onAdInitialized(InitializationStatus initializationStatus) {
         Log.i("OneRepMax", "Initialized ad manager with status: " + initializationStatus.getAdapterStatusMap());
     }
 
+    private void updateAdVisibility(boolean isAdFree) {
+        final AdView adView = getAdView();
+        if (adView == null) return;
+        if (isAdFree) {
+            adView.destroy();
+            adView.setVisibility(View.GONE);
+        } else {
+            adView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (billingManager != null) {
+            billingManager.queryExistingPurchases();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (billingManager != null) {
+            billingManager.destroy();
+        }
+        super.onDestroy();
+    }
 }
